@@ -54,6 +54,10 @@ uvicorn app.main:app --host 0.0.0.0 --port $PORT
 
 ## Деплой на Render
 
+Репозиторий: <https://github.com/aleksgrigorin228-cyber/seance-web>
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/aleksgrigorin228-cyber/seance-web)
+
 Репозиторий уже содержит `render.yaml` (Blueprint) и `Procfile`.
 
 **Вариант 1 — Blueprint (рекомендуется)**
