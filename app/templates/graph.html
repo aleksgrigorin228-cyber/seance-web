@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Séance — граф «{{ title }}»</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">← Séance</a>
+    <span class="topbar-title">{{ title }}</span>
+    <a class="topbar-link" id="play-link" href="/play/{{ name }}">Играть</a>
+  </header>
+
+  <main class="graph-panel">
+    <p class="graph-hint">
+      Слои — BFS от стартового узла. <span class="mono">↻</span> — узел в цикле,
+      <span class="mono">⏹</span> — концовка, <span class="mono">┄┄▶</span> — обратная связь.
+    </p>
+    <pre id="graph">{{ ascii }}</pre>
+    <p id="graph-error" class="error" hidden></p>
+  </main>
+
+  <script>
+    window.SEANCE_GRAPH = {{ payload | tojson }};
+  </script>
+  <script>
+    (function () {
+      const info = window.SEANCE_GRAPH || {};
+      const graphEl = document.getElementById("graph");
+      const errorEl = document.getElementById("graph-error");
+      if (info.name !== "custom") return;
+
+      const source = sessionStorage.getItem("seance:source") || "";
+      if (!source.trim()) {
+        errorEl.hidden = false;
+        errorEl.textContent = "Нет истории для отображения. Вернитесь на главную и нажмите «Граф».";
+        return;
+      }
+
+      fetch("/api/graph", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source }),
+      })
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) {
+            const issue = data.detail?.issues?.[0];
+            throw new Error(issue ? issue.message : "Не удалось построить граф");
+          }
+          return data;
+        })
+        .then((data) => { graphEl.textContent = data.ascii; })
+        .catch((error) => {
+          errorEl.hidden = false;
+          errorEl.textContent = error.message;
+        });
+    })();
+  </script>
+</body>
+</html>

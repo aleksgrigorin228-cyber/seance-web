@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Séance — движок интерактивных историй</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="hero">
+    <p class="eyebrow">interactive fiction engine</p>
+    <h1>Séance</h1>
+    <p class="tagline">
+      Ветвящиеся текстовые истории: напиши сценарий на простом DSL,
+      проверь его, посмотри граф сюжета и сыграй прямо в браузере.
+    </p>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Демо-истории</h2>
+        <span class="badge">{{ stories|length }} сценария</span>
+      </div>
+      <div class="cards">
+        {% for story in stories %}
+        <article class="card">
+          <h3>{{ story.title }}</h3>
+          <p class="meta">{{ story.author }}</p>
+          <p class="stats">{{ story.nodes }} узлов · {{ story.endings }} концовки</p>
+          <div class="actions">
+            <a class="btn accent" href="/play/{{ story.name }}">Играть</a>
+            <a class="btn ghost" href="/graph/{{ story.name }}">Граф</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel editor">
+      <div class="panel-head">
+        <h2>Своя история</h2>
+        <span class="badge">DSL</span>
+      </div>
+      <p class="hint">
+        Начните с <code>@title</code> и <code>@start</code>, затем добавляйте узлы
+        <code>=== node_id</code> и выборы <code>&gt; Текст -&gt; node_id</code>.
+      </p>
+      <textarea id="source" spellcheck="false" placeholder="@title Моя история
+@start intro
+
+=== intro
+Тёмная прихожая.
+
+> Открыть дверь -> hall
+
+=== hall
+Вы нашли выход.
+end good_ending"></textarea>
+      <div class="actions">
+        <button class="btn" id="validate-btn" type="button">Проверить</button>
+        <button class="btn accent" id="play-btn" type="button">Играть</button>
+        <button class="btn ghost" id="graph-btn" type="button">Граф</button>
+      </div>
+      <div id="issues" class="issues" hidden></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Séance Web · FastAPI + Jinja2 + чистый JS</span>
+    <span>Без базы данных: состояние живёт в браузере.</span>
+  </footer>
+
+  <script>
+    const sourceEl = document.getElementById("source");
+    const issuesEl = document.getElementById("issues");
+    const validateBtn = document.getElementById("validate-btn");
+    const playBtn = document.getElementById("play-btn");
+    const graphBtn = document.getElementById("graph-btn");
+
+    function readSource() {
+      const source = sourceEl.value.trim();
+      if (!source) {
+        showIssues([{ level: "error", line: 0, message: "Сначала напишите историю." }], false);
+        return null;
+      }
+      return source;
+    }
+
+    function showIssues(issues, ok) {
+      issuesEl.hidden = false;
+      issuesEl.innerHTML = "";
+      if (ok && issues.length === 0) {
+        issuesEl.innerHTML = '<p class="ok">✅ Ошибок нет — история готова к игре.</p>';
+        return;
+      }
+      if (issues.length === 0) {
+        issuesEl.innerHTML = '<p class="err">❌ Не удалось проверить историю.</p>';
+        return;
+      }
+      const list = document.createElement("ul");
+      for (const issue of issues) {
+        const item = document.createElement("li");
+        item.className = issue.level === "error" ? "issue error" : "issue warning";
+        const line = issue.line ? `строка ${issue.line} — ` : "";
+        item.textContent = `${issue.level === "error" ? "❌" : "⚠️"} ${line}${issue.message}`;
+        list.appendChild(item);
+      }
+      issuesEl.appendChild(list);
+    }
+
+    async function postJson(url, body) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.detail?.error || data.detail || "Ошибка запроса");
+      }
+      return data;
+    }
+
+    validateBtn.addEventListener("click", async () => {
+      const source = readSource();
+      if (!source) return;
+      validateBtn.disabled = true;
+      try {
+        const data = await postJson("/api/validate", { source });
+        showIssues(data.issues, data.ok);
+      } catch (error) {
+        showIssues([{ level: "error", line: 0, message: error.message }], false);
+      } finally {
+        validateBtn.disabled = false;
+      }
+    });
+
+    function rememberAndGo(path) {
+      const source = readSource();
+      if (!source) return;
+      sessionStorage.setItem("seance:source", source);
+      window.location.href = path;
+    }
+
+    playBtn.addEventListener("click", () => rememberAndGo("/play/custom"));
+    graphBtn.addEventListener("click", () => rememberAndGo("/graph/custom"));
+  </script>
+</body>
+</html>

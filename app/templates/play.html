@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Séance — {{ title }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="play-body">
+  <header class="topbar">
+    <a class="brand" href="/">← Séance</a>
+    <span class="topbar-title" id="story-title">{{ title }}</span>
+    <a class="topbar-link" id="graph-link" href="/graph/{{ name }}">Граф сюжета</a>
+  </header>
+
+  <main class="play-layout">
+    <section class="story-panel">
+      <div id="ending" class="ending" hidden></div>
+      <article id="story-text" class="story-text" aria-live="polite"></article>
+      <div id="choices" class="choices"></div>
+      <div id="error" class="error" hidden></div>
+    </section>
+
+    <aside class="sidebar">
+      <section>
+        <h2>Инвентарь</h2>
+        <ul id="inventory" class="inventory"><li class="empty">пусто</li></ul>
+      </section>
+      <section>
+        <h2>Переменные</h2>
+        <dl id="variables" class="variables"><dt class="empty">нет значений</dt></dl>
+      </section>
+      <section class="sidebar-actions">
+        <button class="btn" id="save-btn" type="button">Сохранить</button>
+        <button class="btn" id="load-btn" type="button">Загрузить</button>
+        <button class="btn ghost" id="restart-btn" type="button">Заново</button>
+      </section>
+      <p class="save-note" id="save-note" hidden></p>
+    </aside>
+  </main>
+
+  <script>
+    window.SEANCE_STORY = {{ payload | tojson }};
+  </script>
+  <script src="/static/play.js"></script>
+</body>
+</html>
